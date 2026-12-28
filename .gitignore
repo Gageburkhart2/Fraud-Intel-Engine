@@ -1,0 +1,28 @@
+# Dataset: 471MB PaySim CSV, too large for GitHub (100MB/file limit).
+# Download it into data/ locally (see README "Run Locally").
+data/
+
+# Python environment and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Editor / OS / notebook cruft
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/
+*.swp
+.idea/
+.vscode/
+
+# Test caches
+.pytest_cache/
+
+# Secrets, if any ever appear
+.env
+.env.*
+!.env.example
