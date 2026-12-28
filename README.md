@@ -27,6 +27,23 @@ Recommended review-priority threshold: **$250,000**: 81.33% of fraud dollars cap
 | 250000 | 20,543 | 1,446 | 19,097 | 7.0389 | 59.4572 | 6.8650 | 2,950,122,859.76 | 81.3287 |
 | 500000 | 6,844 | 1,058 | 5,786 | 15.4588 | 43.5033 | 2.0799 | 2,810,653,827.00 | 77.4839 |
 
+## Pre-Authorization Scoring (src/score.py)
+
+Transactions are ranked daily in the test period (step > 520, 10 days). Score: +4 if amount equals the opening balance, +1 if the destination is new, +1 if amount is $500,000 or more. Ties are ordered by amount. Weights were set from training-period fraud rates.
+
+| queue: top 100 per day | fraud cases | precision | fraud $ captured |
+|---|---|---|---|
+| with balance ratio | 996 | 99.60% | 74.78% |
+| without balance ratio | 548 | 54.80% | 62.50% |
+| baseline: amount only | 454 | 45.40% | 70.78% |
+
+**Headline:** without the balance ratio, the score finds 94 more fraud cases than sorting by amount, but captures fewer fraud dollars (62.50% vs. 70.78%).
+
+**Caveats:** the balance-ratio result reflects a PaySim artifact. The test period is far more fraud-heavy than training, so precision would not carry over to a normal mix. Full results for larger queues are in `docs/results/score_output.txt`.
+
+Reproduce with `python src/build_features.py`, then `python src/score.py`.
+
+
 ## Repository Structure
 
 ```

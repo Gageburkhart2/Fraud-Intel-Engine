@@ -62,3 +62,4 @@ def report(label, score_expr):
 
 report("with 4-point ratio signal", f"{RATIO_SCORE} + {OTHER_SCORE}")
 report("without ratio signal", OTHER_SCORE)
+report("baseline: amount only", "0")
