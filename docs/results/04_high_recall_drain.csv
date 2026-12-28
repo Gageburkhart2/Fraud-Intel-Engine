@@ -1,0 +1,2 @@
+total_alerts,true_positives,false_positives,precision_pct,recall_pct,false_positive_rate_pct,fraud_dollars_prevented,pct_fraud_dollars_caught
+1224646,8152.0,1216494.0,0.6657,99.2573,19.1441,11866439249.26,98.4243

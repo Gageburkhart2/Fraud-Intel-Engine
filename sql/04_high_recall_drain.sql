@@ -28,7 +28,7 @@ alerts AS (
          AND t.oldbalanceOrg > 0
          AND t.newbalanceOrig > 0
          AND t.amount >= 0.3 * t.oldbalanceOrg
-         AND t.oldbalanceDest + t.amount <> t.newbalanceDest)
+         AND ABS(t.oldbalanceDest + t.amount - t.newbalanceDest) > 0.01)
         AS rule_fired
     FROM transactions t
 ),

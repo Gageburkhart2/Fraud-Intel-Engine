@@ -23,7 +23,7 @@ fp AS (
       AND newbalanceOrig = 0
       AND amount >= 10000
       AND isFraud = 0
-    ORDER BY step, amount DESC LIMIT 8
+    ORDER BY hash(nameOrig || step::VARCHAR) LIMIT 8
 )
 SELECT * FROM fp""",
     BASE + """,
@@ -32,7 +32,7 @@ fn AS (
         'fraud_under_10k_threshold' AS pattern_note
     FROM t
     WHERE isFraud = 1 AND amount < 10000
-    ORDER BY step, amount DESC LIMIT 4
+    ORDER BY hash(nameOrig || step::VARCHAR) LIMIT 4
 )
 SELECT * FROM fn""",
     BASE + """,
@@ -45,7 +45,7 @@ fn AS (
       AND oldbalanceOrg > 0
       AND newbalanceOrig <> 0
       AND amount >= 10000
-    ORDER BY step, amount DESC LIMIT 4
+    ORDER BY hash(nameOrig || step::VARCHAR) LIMIT 4
 )
 SELECT * FROM fn""",
     BASE + """,
@@ -54,7 +54,7 @@ fn AS (
         'fraud_from_zero_displayed_balance' AS pattern_note
     FROM t
     WHERE isFraud = 1 AND oldbalanceOrg = 0
-    ORDER BY step, amount DESC LIMIT 3
+    ORDER BY hash(nameOrig || step::VARCHAR) LIMIT 3
 )
 SELECT * FROM fn""",
 ]

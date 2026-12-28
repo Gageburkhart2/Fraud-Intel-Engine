@@ -15,8 +15,6 @@ corroborating signal is present:
   (e.g., GC-017: `oldbalanceDest` 102 → 9.29M on a 416K cash-out).
 - Account is drained in whole or part within seconds/minutes of a
   takeover-pattern transfer in, and the recipient is new or high-risk.
-- Ledger math is internally impossible (amount > oldbalanceOrg yet
-  newbalanceOrig = 0 with no deposit trail).
 
 **Legitimate (False Positive)**: label when the drain has a mundane
 explanation:
@@ -30,6 +28,10 @@ explanation:
 **Escalate / Needs Info**: the default when neither bucket fits:
 - Balance fields are inconsistent or stale (common in this dataset; see
   GC-001: amount 2.6M vs. oldbalance 575K).
+- Ledger math is internally impossible (`amount > oldbalanceOrg` yet
+  `newbalanceOrig = 0`): a data-quality flag, not fraud evidence by
+  itself. The balance snapshots are unreliable here (section 3, item 4),
+  so escalate rather than confirm.
 - Beneficiary account is new (< 30 days old) or has no history.
 - Transaction sits near a threshold boundary ($10k, $100k, $250k).
 - Missing context: device/session data, account age, prior beneficiary list.

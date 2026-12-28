@@ -1,6 +1,6 @@
 # Fraud Intelligence Brief: PaySim Account-Drain Analysis
 
-**Date:** 2026-12-28 · **Dataset:** PaySim (6,603,671 transactions, 8,213 fraud txns)
+**Date:** 2026-12-28 · **Dataset:** PaySim (6,362,620 transactions, 8,213 fraud txns)
 
 ## Fraud Typology & Exposure
 
@@ -18,21 +18,37 @@ Fraud is ~0.12% of transactions but carries 100% of the fraud-dollar exposure (~
 
 The account-drain rule (`TRANSFER`/`CASH_OUT`, `oldbalanceOrg > 0`, `newbalanceOrig = 0`) was backtested across five dollar thresholds (`docs/backtest_results.csv`):
 
-| Threshold | Alerts | Precision | Recall | FP rate | Fraud $ prevented | % fraud $ caught |
-|---|---|---|---|---|---|---|
-| $10,000 | 1,180,854 | 0.66% | 94.36% | 18.46% | $10,546,856,451.09 | 87.48% |
-| $50,000 | 1,095,522 | 0.64% | 85.16% | 17.13% | $10,524,616,700.65 | 87.29% |
-| $100,000 | 935,820 | 0.68% | 77.04% | 14.63% | $10,475,373,705.91 | 86.89% |
-| **$250,000** | **473,132** | **1.04%** | **59.99%** | **7.37%** | **$10,242,680,453.02** | **84.96%** |
-| $500,000 | 157,970 | 2.34% | 45.07% | 2.43% | $9,798,504,404.24 | 81.27% |
+| Split | Threshold | Alerts | Precision | Recall | FP rate | Fraud $ prevented | % fraud $ caught |
+|---|---|---|---|---|---|---|---|
+| train | $10,000 | 1,123,628 | 0.4863% | 94.5165% | 18.4023% | $7,506,228,967.63 | 89.0523% |
+| train | $50,000 | 1,042,984 | 0.4711% | 85.0026% | 17.0841% | $7,490,357,673.83 | 88.864% |
+| train | $100,000 | 891,861 | 0.5018% | 77.4088% | 14.6042% | $7,457,591,662.87 | 88.4753% |
+| **train** | **$250,000** | **452,589** | **0.7691%** | **60.2145%** | **7.3912%** | **$7,292,557,593.26** | **86.5174%** |
+| train | $500,000 | 151,126 | 1.7495% | 45.736% | 2.4437% | $6,987,850,577.24 | 82.9024% |
+| test | $10,000 | 57,226 | 3.9947% | 93.9967% | 19.7497% | $3,040,627,483.46 | 83.8238% |
+| test | $50,000 | 52,538 | 3.959% | 85.5263% | 18.1386% | $3,034,259,026.82 | 83.6482% |
+| test | $100,000 | 43,959 | 4.213% | 76.1513% | 15.1365% | $3,017,782,043.04 | 83.194% |
+| **test** | **$250,000** | **20,543** | **7.0389%** | **59.4572%** | **6.865%** | **$2,950,122,859.76** | **81.3287%** |
+| test | $500,000 | 6,844 | 15.4588% | 43.5033% | 2.0799% | $2,810,653,827.00 | 77.4839% |
 
-**Recommendation: $250,000 as the production threshold.** It preserves 84.96% of fraud dollars ($10.24B prevented) while cutting alert volume in half vs. $10k (1.18M → 473k) and dropping the false-positive rate from 18.46% to 7.37%, the best dollar-per-review tradeoff on the curve. Going to $500k doubles precision (2.34%) but loses ~11 recall points and ~$444M in prevented fraud dollars; $10k maximizes recall (94.36%) at the cost of overwhelming the review queue with 1.17M false positives.
+**Recommendation: $250,000 as the production threshold.** It preserves TODO of fraud dollars (TODO prevented) while cutting alert volume TODO vs. $10k (TODO → TODO) and dropping the false-positive rate from TODO to TODO, the best dollar-per-review tradeoff on the curve. Going to $500k changes precision (TODO) but loses TODO recall points and TODO in prevented fraud dollars; $10k maximizes recall (TODO) at the cost of overwhelming the review queue with TODO false positives.
+
+(TODO: the pasted output reports per-split train/test metrics only; these aggregate tradeoff figures were not provided.)
 
 ## High-Recall Upgrade (sql/04_high_recall_drain.sql)
 
-A threshold-free extension of the drain rule closes two of the three known FN classes: branch A drops the $10k floor (full drain, any amount), and branch B flags partial drains of ≥30% of balance that also break the destination ledger. Measured result: **99.26% recall, 98.42% of fraud dollars prevented ($11,866,439,249.26)**, up from 94.36% / 87.48%, at 1,254,964 alerts (19.62% FP rate). The remaining 94 misses (small partial transfers, zero-displayed-balance frauds) are unrecoverable from snapshot columns alone.
+A threshold-free extension of the drain rule closes two of the three known FN classes: branch A drops the $10k floor (full drain, any amount), and branch B flags partial drains of ≥30% of balance that also break the destination ledger. Measured result: **99.2573% recall, 98.4243% of fraud dollars prevented ($11,866,439,249.26)**, up from 94.3626% / 87.4792%, at 1,224,646 alerts (19.1441% FP rate). The remaining misses (TODO total; 20 `partial_under_30pct`, 41 `zero_old_balance`) are unrecoverable from snapshot columns alone.
 
 ## Next Steps
 
-- **Product:** Stand up `04_high_recall_drain` as the primary detection signal (recall-first); keep the $250k drain threshold as the automated block/hold tier to control review volume, and use the gray-case labeling rubric (`docs/labeling_rubric.md`) to triage escalations.
-- **Data Science:** (1) Combine drain ∩ balance-mismatch to trade recall for materially higher precision; (2) integrate real-time ledger balances and device/session signals to recover the residual 94 FN cases; PaySim's snapshot balances are demonstrably unreliable.
+- **Product:** Stand up `04_high_recall_drain` as the primary detection signal (recall-first); keep the $250k drain threshold as the review-priority tier rather than an auto-block, and use the gray-case labeling rubric (`docs/labeling_rubric.md`) to triage escalations.
+- **Data Science:** (1) Combine drain ∩ balance-mismatch to trade recall for materially higher precision; (2) integrate real-time ledger balances and device/session signals to recover the residual FN cases (TODO count); PaySim's snapshot balances are demonstrably unreliable.
+
+## Limitations
+
+- **Label leakage:** PaySim cancels fraudulent transactions, so the balance
+  columns can leak the `isFraud` label. Rules that lean on balance math may
+  score higher in this dataset than they would in production.
+- **Post-transaction rules:** every rule here fires after the transaction
+  completed. They measure detection quality; none can prevent a transaction
+  in flight.

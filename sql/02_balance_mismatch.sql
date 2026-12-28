@@ -16,8 +16,8 @@ alerts AS (
     SELECT
         t.*,
         (t.type IN ('TRANSFER', 'CASH_OUT')
-         AND (t.oldbalanceOrg - t.amount <> t.newbalanceOrig
-              OR t.oldbalanceDest + t.amount <> t.newbalanceDest)) AS rule_fired
+         AND (ABS(t.oldbalanceOrg - t.amount - t.newbalanceOrig) > 0.01
+              OR ABS(t.oldbalanceDest + t.amount - t.newbalanceDest) > 0.01)) AS rule_fired
     FROM transactions t
 ),
 flagged AS (

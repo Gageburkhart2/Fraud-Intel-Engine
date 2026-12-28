@@ -10,18 +10,19 @@
 -- realistic production-style velocity signal.
 
 WITH transactions AS (
-    SELECT *
+    SELECT *,
+           row_number() OVER () AS txn_id
     FROM read_csv('data/PS_20174392719_1491204439457_log.csv',
                   header = true,
                   auto_detect = true)
 ),
 account_events AS (
-    SELECT nameOrig AS account, step, 'OUT' AS direction,
+    SELECT txn_id, nameOrig AS account, step, 'OUT' AS direction,
            type, amount, isFraud
     FROM transactions
     WHERE type IN ('TRANSFER', 'CASH_OUT')
     UNION ALL
-    SELECT nameDest AS account, step, 'IN' AS direction,
+    SELECT txn_id, nameDest AS account, step, 'IN' AS direction,
            type, amount, isFraud
     FROM transactions
     WHERE type = 'TRANSFER'
@@ -29,14 +30,6 @@ account_events AS (
 windowed AS (
     SELECT
         e.*,
-        LAG(direction) OVER (
-            PARTITION BY e.account
-            ORDER BY e.step
-        )                                         AS prev_direction,
-        LAG(step) OVER (
-            PARTITION BY e.account
-            ORDER BY e.step
-        )                                         AS prev_step,
         COUNT(*) OVER (
             PARTITION BY e.account
             ORDER BY e.step
@@ -59,7 +52,9 @@ alerts AS (
     FROM windowed w
 ),
 flagged AS (
-    SELECT * FROM alerts WHERE rule_fired
+    SELECT * FROM alerts
+    WHERE rule_fired
+    QUALIFY row_number() OVER (PARTITION BY txn_id) = 1  -- one row per txn
 ),
 summary AS (
     SELECT

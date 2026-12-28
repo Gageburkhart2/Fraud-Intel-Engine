@@ -21,9 +21,9 @@ Fraud exists only in TRANSFER and CASH_OUT:
 | rule | total_alerts | true_positives | false_positives | precision_pct | recall_pct | FP_rate_pct | fraud_dollars_prevented | pct_fraud_dollars_caught |
 |---|---|---|---|---|---|---|---|---|
 | 01_account_drain | 1,180,854 | 7,750 | 1,173,104 | 0.6563% | 94.36% | 18.46% | $10,546,856,451.09 | 87.48% |
-| 02_balance_mismatch | 2,661,870 | 5,339 | 2,656,531 | 0.2006% | 65.01% | 41.81% | $7,497,066,275.26 | 62.18% |
+| 02_balance_mismatch | 2,557,556 | 4,659 | 2,552,897 | 0.1822% | 56.73% | 40.18% | $6,552,783,892.88 | 54.35% |
 | 03_velocity_burst | 10,786 | 0 | 10,786 | 0% | 0% | 0.17% | $0 | 0% |
-| 04_high_recall_drain | 1,254,964 | 8,152 | 1,246,812 | 0.6496% | 99.26% | 19.62% | $11,866,439,249.26 | 98.42% |
+| 04_high_recall_drain | 1,224,646 | 8,152 | 1,216,494 | 0.6657% | 99.26% | 19.14% | $11,866,439,249.26 | 98.42% |
 
 ## Findings
 

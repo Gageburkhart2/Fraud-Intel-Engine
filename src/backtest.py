@@ -3,7 +3,8 @@
 Reads the PaySim CSV directly with DuckDB, evaluates the Account Drain
 rule (TRANSFER/CASH_OUT, oldbalanceOrg > 0, newbalanceOrig = 0) at five
 dollar thresholds, scores each against the isFraud ground truth with
-pandas, saves docs/backtest_results.csv, and prints a Markdown table.
+pandas, split by time (step <= 520 train, step > 520 test), saves
+docs/backtest_results.csv, and prints a Markdown table.
 """
 
 import duckdb
@@ -18,18 +19,21 @@ THRESHOLDS = [10_000, 50_000, 100_000, 250_000, 500_000]
 # All thresholds scored in one DuckDB pass.
 SQL = f"""
 WITH tx AS (
-    SELECT *
+    SELECT *,
+           CASE WHEN step <= 520 THEN 'train' ELSE 'test' END AS split
     FROM read_csv('{CSV_PATH.as_posix()}', header = true, auto_detect = true)
 ),
 gt AS (
     SELECT
+        split,
         COUNT(*) FILTER (isFraud = 1)  AS fraud_txns,
         COUNT(*) FILTER (isFraud = 0)  AS legit_txns,
         SUM(amount) FILTER (isFraud = 1) AS fraud_dollars
     FROM tx
+    GROUP BY split
 ),
 flagged AS (
-    SELECT v.threshold, tx.amount, tx.isFraud
+    SELECT v.threshold, tx.split, tx.amount, tx.isFraud
     FROM tx
     CROSS JOIN (VALUES {", ".join(f"({t})" for t in THRESHOLDS)}) AS v(threshold)
     WHERE tx.type IN ('TRANSFER', 'CASH_OUT')
@@ -39,19 +43,20 @@ flagged AS (
 ),
 counts AS (
     SELECT
+        split,
         threshold,
         COUNT(*)                                AS total_alerts,
         COUNT(*) FILTER (isFraud = 1)           AS true_positives,
         COUNT(*) FILTER (isFraud = 0)           AS false_positives,
         SUM(amount) FILTER (isFraud = 1)        AS fraud_dollars_prevented
     FROM flagged
-    GROUP BY threshold
+    GROUP BY split, threshold
 )
-SELECT c.threshold, c.total_alerts, c.true_positives, c.false_positives,
+SELECT c.split, c.threshold, c.total_alerts, c.true_positives, c.false_positives,
        c.fraud_dollars_prevented,
        g.fraud_txns, g.legit_txns, g.fraud_dollars
-FROM counts c CROSS JOIN gt g
-ORDER BY c.threshold;
+FROM counts c JOIN gt g ON c.split = g.split
+ORDER BY CASE c.split WHEN 'train' THEN 0 ELSE 1 END, c.threshold;
 """
 
 
@@ -70,6 +75,7 @@ def main() -> None:
     raw = con.execute(SQL).df()
 
     df = pd.DataFrame({
+        "split": raw["split"],
         "threshold": raw["threshold"].astype(int),
         "total_alerts": raw["total_alerts"].astype(int),
         "true_positives": raw["true_positives"].astype(int),
