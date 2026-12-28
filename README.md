@@ -39,11 +39,17 @@ fraud-intel-engine/
 │   ├── 02_balance_mismatch.sql                # ledger arithmetic integrity rule
 │   ├── 03_velocity_burst.sql                  # chained outflow rule (LAG + window counts)
 │   ├── 04_high_recall_drain.sql               # threshold-free max-recall drain variant
-│   └── 05_rule04_misses.sql                   # breakdown of rule 04 misses
+│   ├── 05_rule04_misses.sql                   # breakdown of rule 04 misses
+│   └── features/
+│       └── preauth.sql                        # amount-ratio + destination-history features
 ├── src/
 │   ├── backtest.py                            # threshold backtest → docs/backtest_results.csv
 │   ├── run_all.py                             # runs all SQL, writes docs/results/
-│   └── make_gray_sample.py                    # samples gray cases → docs/gray_cases_sample.csv
+│   ├── make_gray_sample.py                    # samples gray cases → docs/gray_cases_sample.csv
+│   ├── build_features.py                      # preauth.sql → data/features.parquet
+│   └── profile_features.py                    # buckets features, prints fraud rates
+├── tests/
+│   └── test_preauth.py                        # window-frame regression test
 └── docs/
     ├── rule_comparison.md                     # baseline profile + rule comparison
     ├── backtest_results.csv                   # threshold sweep output
@@ -72,4 +78,10 @@ python -m venv .venv
 
 # regenerate the gray-case sample
 .venv/bin/python src/make_gray_sample.py
+
+# build the preauth feature table (data/features.parquet)
+.venv/bin/python src/build_features.py
+
+# bucket the features and print fraud rates per bucket
+.venv/bin/python src/profile_features.py
 ```# Fraud-Intel-Engine

@@ -1,5 +1,7 @@
--- Pre-authorization feature: amount-to-opening-balance ratio for transfer/cash-out rows.
--- Excludes newbalance/oldbalanceDest/newbalanceDest to avoid label leakage (fraud rows cancel out).
+-- Pre-authorization feature: amount-to-opening-balance ratio plus destination-history
+-- aggregates (prior count, prior amount, age in steps) for transfer/cash-out rows.
+-- Excludes newbalanceOrig, oldbalanceDest, newbalanceDest to avoid label leakage
+-- (PaySim cancels fraud rows); oldbalanceOrg still carries some leakage risk.
 SELECT
     step,
     type,
