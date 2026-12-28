@@ -1,12 +1,12 @@
 # PaySim Fraud Intelligence & Rule-Tuning Engine
 
-A DuckDB-powered rule engine that profiles fraud in the PaySim synthetic transaction dataset, tests four detection rules (account drain, balance mismatch, velocity burst, high-recall drain), and backtests dollar thresholds to recommend a production alert cutoff. Every number below comes from real runs against the 6,362,620-row dataset; no invented metrics.
+A DuckDB-powered rule engine that profiles fraud in the PaySim synthetic transaction dataset, tests four detection rules (account drain, balance mismatch, velocity burst, high-recall drain), backtests dollar thresholds to recommend a review-priority cutoff, and ranks a daily review queue using information available before posting. Every number below comes from real runs against the 6,362,620-row dataset; no invented metrics.
 
 ## Rule Comparison (sql/00–04)
 
-**Limitation:** PaySim cancels fraudulent transactions, so balance columns can leak the label. These are post-transaction detection rules. Additionally, in the training period every transaction where amount equals the sender's opening balance is fraud (5,654 of 5,654) — an artifact of PaySim's fraud generator; results that use this signal should not be read as real-world performance.
+**Limitation:** PaySim cancels fraudulent transactions, so balance columns can leak the label. These are post-transaction detection rules. Additionally, in the training period every transaction where amount equals the sender's opening balance is fraud (5,654 of 5,654), an artifact of PaySim's fraud generator; results that use this signal should not be read as real-world performance.
 
-Ground truth: 8,213 fraud transactions, ~$12.06B fraud dollars.
+Full period. Ground truth: 8,213 fraud transactions, ~$12.06B fraud dollars.
 
 | rule | total_alerts | true_positives | false_positives | precision_pct | recall_pct | FP_rate_pct | fraud_dollars_prevented | pct_fraud_dollars_caught |
 |---|---|---|---|---|---|---|---|---|
@@ -41,9 +41,6 @@ Transactions are ranked daily in the test period (step > 520, 10 days). Score: +
 
 **Caveats:** the balance-ratio result reflects a PaySim artifact. The test period is far more fraud-heavy than training, so precision would not carry over to a normal mix. Full results for larger queues are in `docs/results/score_output.txt`.
 
-Reproduce with `python src/build_features.py`, then `python src/score.py`.
-
-
 ## Repository Structure
 
 ```
@@ -54,20 +51,22 @@ fraud-intel-engine/
 │   ├── 00_baseline.sql                        # fraud profile by transaction type
 │   ├── 01_account_drain.sql                   # full-drain rule on TRANSFER/CASH_OUT
 │   ├── 02_balance_mismatch.sql                # ledger arithmetic integrity rule
-│   ├── 03_velocity_burst.sql                  # chained outflow rule (LAG + window counts)
+│   ├── 03_velocity_burst.sql                  # chained outflow rule (window counts)
 │   ├── 04_high_recall_drain.sql               # threshold-free max-recall drain variant
 │   ├── 05_rule04_misses.sql                   # breakdown of rule 04 misses
 │   └── features/
 │       └── preauth.sql                        # amount-ratio + destination-history features
 ├── src/
 │   ├── backtest.py                            # threshold backtest → docs/backtest_results.csv
-│   ├── run_all.py                             # runs all SQL, writes docs/results/
+│   ├── run_all.py                             # runs all rule SQL, writes docs/results/
 │   ├── make_gray_sample.py                    # samples gray cases → docs/gray_cases_sample.csv
 │   ├── build_features.py                      # preauth.sql → data/features.parquet
-│   └── profile_features.py                    # buckets features, prints fraud rates
+│   ├── profile_features.py                    # buckets features, prints fraud rates
+│   └── score.py                               # ranks the daily review queue
 ├── tests/
 │   └── test_preauth.py                        # window-frame regression test
 └── docs/
+    ├── results/                               # rule and scoring outputs
     ├── rule_comparison.md                     # baseline profile + rule comparison
     ├── backtest_results.csv                   # threshold sweep output
     ├── gray_cases_sample.csv                  # 19 real ambiguous cases
@@ -77,7 +76,7 @@ fraud-intel-engine/
 
 ## Run Locally
 
-Requires Python 3 with `duckdb` and `pandas` (see `requirements.txt`), plus the
+Requires Python 3 with the packages in `requirements.txt`, plus the
 PaySim dataset in `data/` (gitignored: 471MB, exceeds GitHub's file limit;
 download `PS_20174392719_1491204439457_log.csv` from the official
 [Kaggle mirror](https://www.kaggle.com/datasets/ealaxi/paysim1)).
@@ -87,8 +86,8 @@ download `PS_20174392719_1491204439457_log.csv` from the official
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-# run any SQL rule (prints the summary table)
-.venv/bin/python -c "import duckdb; con = duckdb.connect(); print(con.execute(open('sql/01_account_drain.sql').read()).fetchall())"
+# run all rule SQL (writes docs/results/)
+.venv/bin/python src/run_all.py
 
 # full threshold backtest (writes docs/backtest_results.csv)
 .venv/bin/python src/backtest.py
@@ -96,9 +95,15 @@ python -m venv .venv
 # regenerate the gray-case sample
 .venv/bin/python src/make_gray_sample.py
 
-# build the preauth feature table (data/features.parquet)
+# build the pre-authorization feature table (data/features.parquet)
 .venv/bin/python src/build_features.py
 
 # bucket the features and print fraud rates per bucket
 .venv/bin/python src/profile_features.py
-```# Fraud-Intel-Engine
+
+# rank the daily review queue
+.venv/bin/python src/score.py
+
+# run tests
+.venv/bin/python -m pytest tests
+```
