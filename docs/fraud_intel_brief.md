@@ -31,18 +31,16 @@ The account-drain rule (`TRANSFER`/`CASH_OUT`, `oldbalanceOrg > 0`, `newbalanceO
 | **test** | **$250,000** | **20,543** | **7.0389%** | **59.4572%** | **6.865%** | **$2,950,122,859.76** | **81.3287%** |
 | test | $500,000 | 6,844 | 15.4588% | 43.5033% | 2.0799% | $2,810,653,827.00 | 77.4839% |
 
-**Recommendation: $250,000 as the production threshold.** It preserves TODO of fraud dollars (TODO prevented) while cutting alert volume TODO vs. $10k (TODO → TODO) and dropping the false-positive rate from TODO to TODO, the best dollar-per-review tradeoff on the curve. Going to $500k changes precision (TODO) but loses TODO recall points and TODO in prevented fraud dollars; $10k maximizes recall (TODO) at the cost of overwhelming the review queue with TODO false positives.
-
-(TODO: the pasted output reports per-split train/test metrics only; these aggregate tradeoff figures were not provided.)
+**Recommendation: $250,000 as the review-priority threshold.** In the test period it captures 81.33% of fraud dollars ($2.95B) while cutting alerts 64% vs. $10k (57,226 → 20,543) and lowering the false positive rate from 19.75% to 6.87%. Going to $500k raises precision from 7.04% to 15.46% but loses about 16 recall points and $139M in captured fraud dollars. $10k has the highest recall (94.00%) but produces 54,940 false positives.
 
 ## High-Recall Upgrade (sql/04_high_recall_drain.sql)
 
-A threshold-free extension of the drain rule closes two of the three known FN classes: branch A drops the $10k floor (full drain, any amount), and branch B flags partial drains of ≥30% of balance that also break the destination ledger. Measured result: **99.2573% recall, 98.4243% of fraud dollars prevented ($11,866,439,249.26)**, up from 94.3626% / 87.4792%, at 1,224,646 alerts (19.1441% FP rate). The remaining misses (TODO total; 20 `partial_under_30pct`, 41 `zero_old_balance`) are unrecoverable from snapshot columns alone.
+A threshold-free extension of the drain rule closes two of the three known FN classes: branch A drops the $10k floor (full drain, any amount), and branch B flags partial drains of ≥30% of balance that also break the destination ledger. Measured result: **99.2573% recall, 98.4243% of fraud dollars prevented ($11,866,439,249.26)**, up from 94.3626% / 87.4792%, at 1,224,646 alerts (19.1441% FP rate). The remaining misses (61 total; 20 `partial_under_30pct`, 41 `zero_old_balance`) are unrecoverable from snapshot columns alone.
 
 ## Next Steps
 
 - **Product:** Stand up `04_high_recall_drain` as the primary detection signal (recall-first); keep the $250k drain threshold as the review-priority tier rather than an auto-block, and use the gray-case labeling rubric (`docs/labeling_rubric.md`) to triage escalations.
-- **Data Science:** (1) Combine drain ∩ balance-mismatch to trade recall for materially higher precision; (2) integrate real-time ledger balances and device/session signals to recover the residual FN cases (TODO count); PaySim's snapshot balances are demonstrably unreliable.
+- **Data Science:** (1) Combine drain ∩ balance-mismatch to trade recall for materially higher precision; (2) integrate real-time ledger balances and device/session signals to recover the residual FN cases (61); PaySim's snapshot balances are demonstrably unreliable.
 
 ## Limitations
 

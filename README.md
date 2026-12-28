@@ -1,29 +1,31 @@
 # PaySim Fraud Intelligence & Rule-Tuning Engine
 
-A DuckDB-powered rule engine that profiles fraud in the PaySim synthetic transaction dataset, tests four detection rules (account drain, balance mismatch, velocity burst, high-recall drain), and backtests dollar thresholds to recommend a production alert cutoff. Every number below comes from real runs against the 6.6M-row dataset; no invented metrics.
+A DuckDB-powered rule engine that profiles fraud in the PaySim synthetic transaction dataset, tests four detection rules (account drain, balance mismatch, velocity burst, high-recall drain), and backtests dollar thresholds to recommend a production alert cutoff. Every number below comes from real runs against the 6,362,620-row dataset; no invented metrics.
 
 ## Rule Comparison (sql/00–04)
+
+**Limitation:** PaySim cancels fraudulent transactions, so balance columns can leak the label. These are post-transaction detection rules.
 
 Ground truth: 8,213 fraud transactions, ~$12.06B fraud dollars.
 
 | rule | total_alerts | true_positives | false_positives | precision_pct | recall_pct | FP_rate_pct | fraud_dollars_prevented | pct_fraud_dollars_caught |
 |---|---|---|---|---|---|---|---|---|
 | 01_account_drain | 1,180,854 | 7,750 | 1,173,104 | 0.6563% | 94.36% | 18.46% | $10,546,856,451.09 | 87.48% |
-| 02_balance_mismatch | 2,661,870 | 5,339 | 2,656,531 | 0.2006% | 65.01% | 41.81% | $7,497,066,275.26 | 62.18% |
+| 02_balance_mismatch | 2,557,556 | 4,659 | 2,552,897 | 0.1822% | 56.73% | 40.18% | $6,552,783,892.88 | 54.35% |
 | 03_velocity_burst | 10,786 | 0 | 10,786 | 0% | 0% | 0.17% | $0 | 0% |
-| 04_high_recall_drain | 1,254,964 | 8,152 | 1,246,812 | 0.6496% | 99.26% | 19.62% | $11,866,439,249.26 | 98.42% |
+| 04_high_recall_drain | 1,224,646 | 8,152 | 1,216,494 | 0.6657% | 99.26% | 19.14% | $11,866,439,249.26 | 98.42% |
 
 ## Threshold Backtest (account-drain rule, src/backtest.py)
 
-Recommended production threshold: **$250,000**: 84.96% of fraud dollars prevented at 7.37% FP rate.
+Recommended review-priority threshold: **$250,000**: 81.33% of fraud dollars captured at 6.87% FP rate (test period, step > 520).
 
 | threshold | total_alerts | true_positives | false_positives | precision_pct | recall_pct | false_positive_rate_pct | fraud_dollars_prevented | pct_fraud_dollars_caught |
 |---|---|---|---|---|---|---|---|---|
-| 10000 | 1,180,854 | 7,750 | 1,173,104 | 0.6563 | 94.3626 | 18.4613 | 10,546,856,451.09 | 87.4792 |
-| 50000 | 1,095,522 | 6,994 | 1,088,528 | 0.6384 | 85.1577 | 17.1303 | 10,524,616,700.65 | 87.2947 |
-| 100000 | 935,820 | 6,327 | 929,493 | 0.6761 | 77.0364 | 14.6275 | 10,475,373,705.91 | 86.8863 |
-| 250000 | 473,132 | 4,927 | 468,205 | 1.0414 | 59.9903 | 7.3682 | 10,242,680,453.02 | 84.9563 |
-| 500000 | 157,970 | 3,702 | 154,268 | 2.3435 | 45.0749 | 2.4277 | 9,798,504,404.24 | 81.2721 |
+| 10000 | 57,226 | 2,286 | 54,940 | 3.9947 | 93.9967 | 19.7497 | 3,040,627,483.46 | 83.8238 |
+| 50000 | 52,538 | 2,080 | 50,458 | 3.9590 | 85.5263 | 18.1386 | 3,034,259,026.82 | 83.6482 |
+| 100000 | 43,959 | 1,852 | 42,107 | 4.2130 | 76.1513 | 15.1365 | 3,017,782,043.04 | 83.1940 |
+| 250000 | 20,543 | 1,446 | 19,097 | 7.0389 | 59.4572 | 6.8650 | 2,950,122,859.76 | 81.3287 |
+| 500000 | 6,844 | 1,058 | 5,786 | 15.4588 | 43.5033 | 2.0799 | 2,810,653,827.00 | 77.4839 |
 
 ## Repository Structure
 
@@ -36,9 +38,11 @@ fraud-intel-engine/
 │   ├── 01_account_drain.sql                   # full-drain rule on TRANSFER/CASH_OUT
 │   ├── 02_balance_mismatch.sql                # ledger arithmetic integrity rule
 │   ├── 03_velocity_burst.sql                  # chained outflow rule (LAG + window counts)
-│   └── 04_high_recall_drain.sql               # threshold-free max-recall drain variant
+│   ├── 04_high_recall_drain.sql               # threshold-free max-recall drain variant
+│   └── 05_rule04_misses.sql                   # breakdown of rule 04 misses
 ├── src/
 │   ├── backtest.py                            # threshold backtest → docs/backtest_results.csv
+│   ├── run_all.py                             # runs all SQL, writes docs/results/
 │   └── make_gray_sample.py                    # samples gray cases → docs/gray_cases_sample.csv
 └── docs/
     ├── rule_comparison.md                     # baseline profile + rule comparison
