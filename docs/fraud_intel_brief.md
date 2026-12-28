@@ -18,7 +18,7 @@ Fraud is ~0.13% of transactions but carries 100% of the fraud-dollar exposure (~
 
 The account-drain rule (`TRANSFER`/`CASH_OUT`, `oldbalanceOrg > 0`, `newbalanceOrig = 0`) was backtested across five dollar thresholds (`docs/backtest_results.csv`):
 
-| Split | Threshold | Alerts | Precision | Recall | FP rate | Fraud $ prevented | % fraud $ caught |
+| Split | Threshold | Alerts | Precision | Recall | FP rate | Fraud $ flagged | % fraud $ caught |
 |---|---|---|---|---|---|---|---|
 | train | $10,000 | 1,123,628 | 0.4863% | 94.5165% | 18.4023% | $7,506,228,967.63 | 89.0523% |
 | train | $50,000 | 1,042,984 | 0.4711% | 85.0026% | 17.0841% | $7,490,357,673.83 | 88.864% |
@@ -35,11 +35,11 @@ The account-drain rule (`TRANSFER`/`CASH_OUT`, `oldbalanceOrg > 0`, `newbalanceO
 
 ## High-Recall Upgrade (sql/04_high_recall_drain.sql)
 
-A threshold-free extension of the drain rule closes two of the three known FN classes: branch A drops the $10k floor (full drain, any amount), and branch B flags partial drains of ≥30% of balance that also break the destination ledger. Measured result: **99.2573% recall, 98.4243% of fraud dollars prevented ($11,866,439,249.26)**, up from 94.3626% / 87.4792%, at 1,224,646 alerts (19.1441% FP rate). The remaining misses (61 total; 20 `partial_under_30pct`, 41 `zero_old_balance`) are unrecoverable from snapshot columns alone.
+A threshold-free extension of the drain rule closes two of the three known FN classes: branch A drops the $10k floor (full drain, any amount), and branch B flags partial drains of ≥30% of balance that also break the destination ledger. Measured result: **99.2573% recall, 98.4243% of fraud dollars flagged ($11,866,439,249.26)**, up from 94.3626% / 87.4792%, at 1,224,646 alerts (19.1441% FP rate). The remaining misses (61 total; 20 `partial_under_30pct`, 41 `zero_old_balance`) are unrecoverable from snapshot columns alone.
 
 ## Next Steps
 
-- **Product:** Stand up `04_high_recall_drain` as the primary detection signal (recall-first); keep the $250k drain threshold as the review-priority tier rather than an auto-block, and use the gray-case labeling rubric (`docs/labeling_rubric.md`) to triage escalations.
+- **Product:** Use `04_high_recall_drain` only for after-the-fact detection, not as a live queue. Test a ranked pre-authorization queue (`src/score.py`) on realistic data before any production use, and keep $250k as a review-priority tier, not an auto-block.
 - **Data Science:** (1) Combine drain ∩ balance-mismatch to trade recall for materially higher precision; (2) integrate real-time ledger balances and device/session signals to recover the residual FN cases (61); PaySim's snapshot balances are demonstrably unreliable.
 
 ## Limitations
@@ -50,3 +50,4 @@ A threshold-free extension of the drain rule closes two of the three known FN cl
 - **Post-transaction rules:** every rule here fires after the transaction
   completed. They measure detection quality; none can prevent a transaction
   in flight.
+- **Simulator artifact:** in the training period, all 5,654 transactions where amount equals the opening balance are fraud. Do not read results that use this signal as real-world performance.
