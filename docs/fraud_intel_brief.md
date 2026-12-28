@@ -12,7 +12,7 @@ Fraud in PaySim exists **exclusively in TRANSFER and CASH_OUT**. CASH_IN, PAYMEN
 | CASH_OUT | 4,116 | $5,989,202,243.83 |
 | **Total** | **8,213** | **$12,056,415,427.84** |
 
-Fraud is ~0.12% of transactions but carries 100% of the fraud-dollar exposure (~$1.47M avg per fraud txn).
+Fraud is ~0.13% of transactions but carries 100% of the fraud-dollar exposure (~$1.47M avg per fraud txn).
 
 ## Rule Performance & Recommended Threshold
 

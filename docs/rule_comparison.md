@@ -29,8 +29,7 @@ Fraud exists only in TRANSFER and CASH_OUT:
 
 1. **Account drain** is the strongest standalone signal: 94% recall, 87% of fraud
    dollars, but precision is only 0.66%; CASH_OUT legitimately zeroes accounts.
-2. **Balance mismatch** catches 56.73% of fraud on its own; noise comes mostly from
-   PaySim not updating destination balances consistently for merchant accounts.
+2. **Balance mismatch** catches 56.73% of fraud on its own.
 3. **Velocity/chaining scores 0 recall by data construction, not rule design**:
    verified that no fraud CASH_OUT account ever appears as the `nameDest` of any
    TRANSFER in PaySim: fraud labels are assigned to independent transactions,
@@ -43,6 +42,6 @@ Fraud exists only in TRANSFER and CASH_OUT:
    ($11.87B prevented), at the cost of +43,390 false positives over rule 01.
    Rejected variants: 50% ratio branch (same recall minus 33 TP, ~$327M fewer
    dollars); zero-displayed-balance dest branch (~600k extra alerts, 21 fewer
-   TP). The remaining 61 FNs are 20 partial drains under 30% of balance and 41 zero-balance cases.
+   TP). (Measured before the float tolerance fix; not rerun.) The remaining 61 FNs are 20 partial drains under 30% of balance and 41 zero-balance cases.
 5. Next iteration candidate: combine drain ∩ mismatch to trade a little recall
    for materially higher precision.
