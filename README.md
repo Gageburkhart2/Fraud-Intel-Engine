@@ -4,7 +4,7 @@ A DuckDB-powered rule engine that profiles fraud in the PaySim synthetic transac
 
 ## Rule Comparison (sql/00–04)
 
-**Limitation:** PaySim cancels fraudulent transactions, so balance columns can leak the label. These are post-transaction detection rules.
+**Limitation:** PaySim cancels fraudulent transactions, so balance columns can leak the label. These are post-transaction detection rules. Additionally, in the training period every transaction where amount equals the sender's opening balance is fraud (5,654 of 5,654) — an artifact of PaySim's fraud generator; results that use this signal should not be read as real-world performance.
 
 Ground truth: 8,213 fraud transactions, ~$12.06B fraud dollars.
 
